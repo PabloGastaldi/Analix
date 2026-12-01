@@ -8,3 +8,5 @@ export {
   classifyChartData,
   type ChartDataClassification,
 } from "./classifyChartData";
+export { columnFormat, isCountLikeColumn } from "./columnFormat";
+export { resolveKpi, toNumber, formatLabelValue, toUtcDateString, isEpochOrDate } from "./kpi";

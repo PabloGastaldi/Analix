@@ -20,7 +20,10 @@ export function formatValue(
         maximumFractionDigits: 2,
       })}`;
     case "percent":
-      return `${(num * 100).toLocaleString("es-AR", {
+      // PERCENT CONTRACT (see lib/ai/percentContract.ts): the SQL already
+      // returns percentage points (43.17 = 43,17%), so we must NOT scale by
+      // 100 here — doing so rendered "4.316,99%" for an already-×100 query.
+      return `${num.toLocaleString("es-AR", {
         maximumFractionDigits: 2,
       })}%`;
     case "number":

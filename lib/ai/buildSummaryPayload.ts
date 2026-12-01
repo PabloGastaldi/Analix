@@ -7,9 +7,7 @@ import type {
   WidgetResult,
 } from "@/lib/schemas";
 import { sanitizeProfileForLLM } from "./sanitizeProfileForLLM";
-
-/** Bound the payload — chart widgets have few rows, but cap defensively. */
-const MAX_WIDGET_ROWS = 12;
+import { prepareWidgetForSummary, type WidgetFacts } from "./summaryFacts";
 
 export interface SummaryColumn {
   name: string;
@@ -27,8 +25,14 @@ export interface SummaryColumn {
 export interface SummaryWidget {
   title: string;
   chartType: string;
-  /** Aggregated rows for chart widgets only — absent for `table` widgets. */
+  /** Aggregated rows for chart widgets only — absent for `table` widgets. Dates are UTC strings. */
   rows?: Row[];
+  /** Precomputed facts over ALL result rows (not just the ones in `rows`). */
+  facts?: WidgetFacts;
+  rowsShown?: number;
+  rowsTotal?: number;
+  /** true when `rows` does not contain the whole result (rely on `facts` for the full picture). */
+  truncated?: boolean;
 }
 
 export interface SummaryPayload {
@@ -46,7 +50,8 @@ export interface SummaryPayload {
  * - dataset stats sanitized via `sanitizeProfileForLLM` (no `sampleValues`,
  *   `min`/`max` only for numeric/date columns).
  * - per widget: title + chartType, plus the AGGREGATED result rows for chart
- *   widgets (capped), but NEVER the row-level data of a `table` widget.
+ *   widgets (capped, temporal values as UTC strings) plus precomputed facts
+ *   over the full result, but NEVER the row-level data of a `table` widget.
  * The model narrates these DuckDB-computed numbers; it never sees raw rows.
  */
 export function buildSummaryPayload(
@@ -74,7 +79,12 @@ export function buildSummaryPayload(
     if (widget.chartType === "table") return base;
     const result = results.find((r) => r.widget.id === widget.id);
     if (result?.status === "ok") {
-      base.rows = result.rows.slice(0, MAX_WIDGET_ROWS);
+      const prepared = prepareWidgetForSummary(widget, result.rows);
+      base.rows = prepared.rows;
+      base.rowsShown = prepared.rowsShown;
+      base.rowsTotal = prepared.rowsTotal;
+      base.truncated = prepared.truncated;
+      if (prepared.facts) base.facts = prepared.facts;
     }
     return base;
   });

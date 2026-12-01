@@ -101,4 +101,40 @@ describe("buildSummaryPayload", () => {
     const widget = payload.widgets[0];
     expect(widget?.rows?.length).toBeLessThanOrEqual(12);
   });
+
+  it("reports truncation and facts over the full series", () => {
+    const manyRows = Array.from({ length: 40 }, (_, i) => ({ k: `c${i}`, v: i + 1 }));
+    const bigResults: WidgetResult[] = [
+      {
+        widget: { ...plan.widgets[0]!, encoding: { x: "k", y: "v" } },
+        status: "ok",
+        sql: "SELECT ...",
+        rows: manyRows,
+      },
+    ];
+    const widget = buildSummaryPayload(profile, plan, bigResults).widgets[0];
+    expect(widget?.rowsShown).toBe(12);
+    expect(widget?.rowsTotal).toBe(40);
+    expect(widget?.truncated).toBe(true);
+    expect(widget?.facts).toMatchObject({ kind: "category", rowCount: 40, top: { label: "c39", value: 40 } });
+  });
+
+  it("serializes temporal values as UTC strings with truncated=false for short series", () => {
+    const months = Array.from({ length: 24 }, (_, i) => ({
+      mes: Date.UTC(2024 + Math.floor(i / 12), i % 12, 1),
+      ventas: i + 1,
+    }));
+    const linePlan: DashboardPlan = {
+      title: "t",
+      widgets: [{ id: "l", title: "Mensual", chartType: "line", sql: "", encoding: { x: "mes", y: "ventas" } }],
+    };
+    const widget = buildSummaryPayload(profile, linePlan, [
+      { widget: linePlan.widgets[0]!, status: "ok", sql: "", rows: months },
+    ]).widgets[0];
+    expect(widget?.truncated).toBe(false);
+    expect(widget?.rows).toHaveLength(24);
+    expect(widget?.rows?.[9]?.mes).toBe("2024-10");
+    expect(JSON.stringify(widget)).not.toMatch(/1\d{12}/);
+    expect(widget?.facts).toMatchObject({ kind: "timeSeries", max: { period: "2025-12", value: 24 } });
+  });
 });

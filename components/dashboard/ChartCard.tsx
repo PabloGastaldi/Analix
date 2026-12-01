@@ -18,7 +18,10 @@ import {
 import {
   chartComponentFor,
   classifyChartData,
+  columnFormat,
   formatValue,
+  resolveKpi,
+  toNumber,
   mapEncoding,
 } from "@/lib/charts";
 import type { Row } from "@/lib/duckdb/query";
@@ -37,22 +40,6 @@ const CHART_COLORS = [
 
 /** Below this, a large number is not epoch-ms (year 1973+). */
 const EPOCH_MS_FLOOR = 1e11;
-
-/**
- * Coerce a value-axis cell to a number. DuckDB/Arrow can hand back BIGINT as
- * a JS bigint and DECIMAL (e.g. a computed percentage) as a string; Recharts
- * only plots real numbers, so both must be coerced. Returns null for anything
- * non-numeric (Recharts skips null points).
- */
-function toNumber(value: unknown): number | null {
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  if (typeof value === "bigint") return Number(value);
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (trimmed !== "" && Number.isFinite(Number(trimmed))) return Number(trimmed);
-  }
-  return null;
-}
 
 /** Ensure the plotted value column is numeric so line/bar/donut/scatter draw. */
 function numericChartData(rows: Row[], y: string | undefined): Row[] {
@@ -88,25 +75,15 @@ function formatAxisTick(value: unknown): string {
   if (typeof value === "number" && value >= EPOCH_MS_FLOOR) {
     const date = new Date(value);
     if (!Number.isNaN(date.getTime())) {
-      return date.toLocaleDateString("es-AR", { day: "2-digit", month: "short" });
+      // UTC: DuckDB dates are UTC-midnight; local time would show the previous day.
+      return date.toLocaleDateString("es-AR", {
+        day: "2-digit",
+        month: "short",
+        timeZone: "UTC",
+      });
     }
   }
   return value == null ? "" : String(value);
-}
-
-/** Robust single-value pick for a KPI: resolved `y`, else first numeric, else first non-null. */
-function resolveKpiValue(rows: Row[], y: string | undefined): unknown {
-  const row = rows[0];
-  if (!row) return undefined;
-  const candidates = y ? [row[y], ...Object.values(row)] : Object.values(row);
-  for (const candidate of candidates) {
-    const numeric = toNumber(candidate);
-    if (numeric != null) return numeric;
-  }
-  for (const candidate of candidates) {
-    if (candidate != null) return candidate;
-  }
-  return undefined;
 }
 
 function CardShell({
@@ -183,11 +160,13 @@ export function ChartCard({ result }: { result: WidgetResult }) {
   // A KPI always shows its single value (or "—") — it is never gated behind the
   // multi-point "insufficient data" check, which is meant for real charts.
   if (key === "kpi") {
+    const kpi = resolveKpi(rows, encoding.y);
     return (
       <CardShell title={widget.title}>
         <KpiCard
           label={widget.title}
-          value={resolveKpiValue(rows, encoding.y)}
+          value={kpi.value}
+          details={kpi.details}
           valueFormat={encoding.valueFormat}
         />
       </CardShell>
@@ -221,14 +200,19 @@ export function ChartCard({ result }: { result: WidgetResult }) {
             <tbody>
               {rows.map((row, index) => (
                 <tr key={index} className="border-t border-border">
-                  {columns.map((column) => (
-                    <td key={column} className="py-1.5 pr-4 tabular-nums">
-                      {formatValue(row[column], encoding.valueFormat) === "—" &&
-                      typeof row[column] !== "number"
-                        ? String(row[column] ?? "—")
-                        : formatValue(row[column], encoding.valueFormat)}
-                    </td>
-                  ))}
+                  {columns.map((column) => {
+                    const formatted = formatValue(
+                      row[column],
+                      columnFormat(column, encoding.valueFormat),
+                    );
+                    return (
+                      <td key={column} className="py-1.5 pr-4 tabular-nums">
+                        {formatted === "—" && typeof row[column] !== "number"
+                          ? String(row[column] ?? "—")
+                          : formatted}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>

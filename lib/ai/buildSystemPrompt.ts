@@ -1,4 +1,5 @@
 import type { PlanPayload } from "./buildPlanPayload";
+import { PERCENT_CONTRACT } from "./percentContract";
 
 /**
  * Builds the system prompt sent to `claude-sonnet-5` (design §1 "System-
@@ -46,6 +47,7 @@ export function buildSystemPrompt(
     `- Emit valid DuckDB SQL that queries the table by its exact name, "${payload.tableName}", quoting identifiers with double quotes.`,
     "- Plan 4 to 8 widgets. Choose chartType from each column's semanticType: temporal -> line, categorical_low -> bar or donut, measure_continuous -> histogram, a single aggregate value -> kpi. Never chart id or text columns.",
     "- For every widget, provide an encoding (x, y, series, valueFormat) naming the actual SQL result columns.",
+    `- ${PERCENT_CONTRACT}`,
     "- You write SQL. You never state a number, total, or statistic directly — the query result is the only source of truth.",
     "- Return ONLY JSON matching the required schema. No prose, no markdown fences.",
   ];

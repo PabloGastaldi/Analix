@@ -4,6 +4,7 @@ import { z } from "zod";
 import { llmTableProfileSchema, dashboardPlanSchema, type PlanError } from "@/lib/schemas";
 import { redactSqlError } from "@/lib/duckdb/redactSqlError";
 import { buildPlanPayload, buildSystemPrompt, resolvePlan, planRateLimiter } from "@/lib/ai";
+import { PERCENT_CONTRACT } from "@/lib/ai/percentContract";
 
 // Node.js runtime (default) — the Anthropic SDK needs Node, not the Edge runtime.
 
@@ -94,6 +95,8 @@ async function handleCorrectRequest(body: z.infer<typeof correctRequestBodySchem
     "",
     "DuckDB error:",
     error,
+    "",
+    `Preserve the meaning of the original query. ${PERCENT_CONTRACT}`,
     "",
     "Return ONLY the corrected SQL string. No prose, no markdown fences, no explanation — just the SQL.",
   ].join("\n");

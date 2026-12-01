@@ -17,11 +17,14 @@ export function KpiCard({
   value,
   valueFormat,
   delta,
+  details,
 }: {
   label: string;
   value: unknown;
   valueFormat: ValueFormat | undefined;
   delta?: number;
+  /** Dimension/label columns of the result row (e.g. mes: mayo 2025). */
+  details?: { column: string; text: string }[];
 }) {
   const showDelta = typeof delta === "number" && Number.isFinite(delta);
 
@@ -53,6 +56,11 @@ export function KpiCard({
       >
         {formatted}
       </span>
+      {details && details.length > 0 ? (
+        <span className="text-sm text-muted-foreground">
+          {details.map((d) => `${d.column.replace(/_/g, " ")}: ${d.text}`).join(" · ")}
+        </span>
+      ) : null}
       {showDelta ? (
         <span
           className={cn(

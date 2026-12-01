@@ -20,16 +20,18 @@ const MODEL_ERROR_MESSAGE =
  */
 export async function resolveSummary(
   askModel: AskModelFn,
+  verify?: SummaryVerifier,
 ): Promise<ResolveSummaryResult> {
-  const first = await tryAsk(askModel, { isReask: false, validationError: undefined });
+  const first = await tryAsk(askModel, { isReask: false, validationError: undefined }, verify);
   if (first.ok) {
     return first;
   }
 
-  const second = await tryAsk(askModel, {
-    isReask: true,
-    validationError: first.validationError,
-  });
+  const second = await tryAsk(
+    askModel,
+    { isReask: true, validationError: first.validationError },
+    verify,
+  );
   if (second.ok) {
     return second;
   }
@@ -44,9 +46,17 @@ type AttemptResult =
   | { ok: true; summary: DashboardSummary }
   | { ok: false; validationError: string };
 
+/**
+ * Optional post-validation guard (H5): returns the verified summary, or null
+ * when nothing survived (which counts as an invalid attempt and triggers the
+ * single re-ask).
+ */
+export type SummaryVerifier = (summary: DashboardSummary) => DashboardSummary | null;
+
 async function tryAsk(
   askModel: AskModelFn,
   context: AskModelContext,
+  verify?: SummaryVerifier,
 ): Promise<AttemptResult> {
   let raw: unknown;
   try {
@@ -60,7 +70,14 @@ async function tryAsk(
 
   const parsed = dashboardSummarySchema.safeParse(raw);
   if (parsed.success) {
-    return { ok: true, summary: parsed.data };
+    if (!verify) return { ok: true, summary: parsed.data };
+    const verified = verify(parsed.data);
+    if (verified) return { ok: true, summary: verified };
+    return {
+      ok: false,
+      validationError:
+        "Los números de los insights no coinciden con los datos provistos. Usá únicamente números presentes en los datos o en los hechos precalculados.",
+    };
   }
   return { ok: false, validationError: parsed.error.message };
 }

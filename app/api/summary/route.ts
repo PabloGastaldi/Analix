@@ -13,6 +13,7 @@ import {
   buildSummarySystemPrompt,
   createRateLimiter,
   resolveSummary,
+  verifySummaryNumbers,
 } from "@/lib/ai";
 import type { WidgetResult } from "@/lib/schemas";
 
@@ -115,7 +116,17 @@ export async function POST(req: Request) {
   };
 
   try {
-    const result = await resolveSummary(askModel);
+    // H5: drop insights whose numbers are not in the payload (server-side so the
+    // client cannot bypass it) and normalize verified numbers to es-AR.
+    const result = await resolveSummary(askModel, (summary) => {
+      const verified = verifySummaryNumbers(summary, payload);
+      if (verified.dropped > 0) {
+        console.warn(
+          `[summary] dropped ${verified.dropped} of ${summary.insights.length} insights with unverifiable numbers`,
+        );
+      }
+      return verified.summary;
+    });
     if (result.ok) {
       return Response.json({ ok: true, summary: result.summary }, { status: 200 });
     }
