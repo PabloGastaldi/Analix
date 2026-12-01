@@ -10,15 +10,19 @@ opción de descargar el dashboard.
 ## Regla de oro (no negociable)
 
 El LLM **planifica y traduce a SQL**. El motor (**DuckDB-WASM**) **calcula**. NUNCA se
-le mandan filas de datos al modelo: solo viajan el esquema (nombres de columna + tipos),
-las estadísticas resumidas y el comentario del usuario. El número siempre sale de la
+le mandan filas ni valores de celdas al modelo: solo viajan el esquema (nombres de columna
++ tipos), las estadísticas resumidas y el comentario del usuario. Todo perfil que sale del
+navegador pasa por `lib/ai/sanitizeProfileForLLM.ts` (sin `sampleValues`; `min`/`max` solo
+en columnas numéricas y de fecha), y los errores de DuckDB se redactan antes de enviarse
+(`lib/duckdb/redactSqlError.ts`). El resumen escrito recibe además los resultados
+agregados de los gráficos. El número siempre sale de la
 base, nunca de la imaginación del modelo.
 
 Esto resuelve las dos objeciones frente a "pegarle el Excel a un chat":
 
 - **Exactitud:** SQL determinístico contra alucinación.
-- **Privacidad:** los datos crudos se quedan en el navegador (DuckDB-WASM). Al servidor
-  y al modelo solo suben metadatos.
+- **Privacidad:** las filas crudas se quedan en el navegador (DuckDB-WASM). Al servidor
+  y al modelo suben metadatos y, para el resumen escrito, resultados agregados de gráficos.
 
 ## Stack
 

@@ -3,8 +3,10 @@ import type {
   Row,
   SemanticType,
   TableProfile,
+  LLMTableProfile,
   WidgetResult,
 } from "@/lib/schemas";
+import { sanitizeProfileForLLM } from "./sanitizeProfileForLLM";
 
 /** Bound the payload — chart widgets have few rows, but cap defensively. */
 const MAX_WIDGET_ROWS = 12;
@@ -41,17 +43,19 @@ export interface SummaryPayload {
 /**
  * Golden-rule chokepoint for the narrative summary (§Fase 3). Projects the
  * profile, plan, and widget results into a compact metadata payload:
- * - dataset stats WITHOUT `sampleValues` (those are near-raw example cells).
+ * - dataset stats sanitized via `sanitizeProfileForLLM` (no `sampleValues`,
+ *   `min`/`max` only for numeric/date columns).
  * - per widget: title + chartType, plus the AGGREGATED result rows for chart
  *   widgets (capped), but NEVER the row-level data of a `table` widget.
  * The model narrates these DuckDB-computed numbers; it never sees raw rows.
  */
 export function buildSummaryPayload(
-  profile: TableProfile,
+  profile: TableProfile | LLMTableProfile,
   plan: DashboardPlan,
   results: WidgetResult[],
 ): SummaryPayload {
-  const columns: SummaryColumn[] = profile.columns.map((column) => {
+  const safeProfile = sanitizeProfileForLLM(profile);
+  const columns: SummaryColumn[] = safeProfile.columns.map((column) => {
     const { distinctCount, nullCount, min, max, mean, stddev } = column.stats;
     const stats: SummaryColumn["stats"] = { distinctCount, nullCount };
     if (min !== undefined) stats.min = min;
@@ -77,8 +81,8 @@ export function buildSummaryPayload(
 
   return {
     dataset: {
-      tableName: profile.tableName,
-      rowCount: profile.rowCount,
+      tableName: safeProfile.tableName,
+      rowCount: safeProfile.rowCount,
       columns,
     },
     widgets,

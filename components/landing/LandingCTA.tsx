@@ -13,7 +13,7 @@ export function LandingCTA() {
           </h2>
           <p className="text-lg leading-relaxed text-slate">
             Subís, escribís qué querés ver, y listo. Se procesa en tu navegador —
-            tus datos no salen de acá.
+            tus filas no salen de acá.
           </p>
         </div>
 

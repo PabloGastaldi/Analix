@@ -4,7 +4,7 @@ const STEPS: { n: string; title: string; body: string }[] = [
   {
     n: "01",
     title: "Subí tu archivo",
-    body: "CSV o Excel. Se lee en tu navegador; los datos no viajan a ningún servidor.",
+    body: "CSV o Excel. Se lee en tu navegador; tus filas no se envían a ningún servidor.",
   },
   {
     n: "02",

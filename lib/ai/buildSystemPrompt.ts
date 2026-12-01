@@ -20,7 +20,6 @@ export function buildSystemPrompt(
   const columnsDescription = payload.columns
     .map((column) => {
       const { stats } = column;
-      const sampleValues = stats.sampleValues.map((value) => JSON.stringify(value)).join(", ");
       return [
         `- "${column.name}" (rawType: ${column.rawType}, semanticType: ${column.semanticType})`,
         `  stats: count=${stats.count}, nullCount=${stats.nullCount}, distinctCount=${stats.distinctCount}` +
@@ -28,7 +27,6 @@ export function buildSystemPrompt(
           (stats.max !== undefined ? `, max=${stats.max}` : "") +
           (stats.mean !== undefined ? `, mean=${stats.mean}` : "") +
           (stats.stddev !== undefined ? `, stddev=${stats.stddev}` : ""),
-        `  sampleValues: [${sampleValues}]`,
       ].join("\n");
     })
     .join("\n");

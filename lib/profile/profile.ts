@@ -15,14 +15,22 @@ function q(identifier: string): string {
   return `"${identifier.replace(/"/g, '""')}"`;
 }
 
-function mapDuckdbType(type: string): { rawType: RawType; isInteger: boolean } {
-  const t = type.toUpperCase();
-  if (t.includes("BOOL")) return { rawType: "boolean", isInteger: false };
-  if (/DATE|TIMESTAMP|TIME/.test(t)) return { rawType: "date", isInteger: false };
-  if (/INT/.test(t)) return { rawType: "number", isInteger: true };
-  if (/DECIMAL|DOUBLE|FLOAT|REAL|NUMERIC/.test(t))
+/**
+ * Maps a DuckDB type name to the coarse raw type. Anchored on scalar type
+ * names so nested/exotic types (STRUCT, LIST `INTEGER[]`, MAP, INTERVAL,
+ * UNION...) never match by substring and fall through to "mixed" — their
+ * min/max must not be treated as safe numeric/date ranges.
+ */
+export function mapDuckdbType(type: string): { rawType: RawType; isInteger: boolean } {
+  const t = type.trim().toUpperCase();
+  if (t === "BOOLEAN" || t === "BOOL") return { rawType: "boolean", isInteger: false };
+  if (/^(DATE|TIME|TIMESTAMP|DATETIME)(_S|_MS|_NS)?( WITH(OUT)? TIME ZONE)?$|^TIMESTAMPTZ$|^TIMETZ$/.test(t))
+    return { rawType: "date", isInteger: false };
+  if (/^U?(TINY|SMALL|BIG|HUGE)?INT(EGER)?$|^U?INT(8|16|32|64|128)$/.test(t))
+    return { rawType: "number", isInteger: true };
+  if (/^(DECIMAL|NUMERIC)(\(\d+(,\s*\d+)?\))?$|^(DOUBLE|FLOAT|REAL|FLOAT4|FLOAT8)$/.test(t))
     return { rawType: "number", isInteger: false };
-  if (/VARCHAR|CHAR|TEXT|STRING|UUID/.test(t))
+  if (/^(VARCHAR|CHAR|BPCHAR|TEXT|STRING|UUID)(\(\d+\))?$/.test(t))
     return { rawType: "string", isInteger: false };
   return { rawType: "mixed", isInteger: false };
 }

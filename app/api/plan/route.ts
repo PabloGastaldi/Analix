@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { tableProfileSchema, dashboardPlanSchema, type PlanError } from "@/lib/schemas";
+import { llmTableProfileSchema, dashboardPlanSchema, type PlanError } from "@/lib/schemas";
+import { redactSqlError } from "@/lib/duckdb/redactSqlError";
 import { buildPlanPayload, buildSystemPrompt, resolvePlan, planRateLimiter } from "@/lib/ai";
 
 // Node.js runtime (default) — the Anthropic SDK needs Node, not the Edge runtime.
@@ -19,7 +20,7 @@ const MAX_SQL_LENGTH = 4000;
 const MAX_SQL_ERROR_LENGTH = 2000;
 
 const requestBodySchema = z.object({
-  profile: tableProfileSchema,
+  profile: llmTableProfileSchema,
   comment: z.string().trim().min(1).max(MAX_COMMENT_LENGTH),
 });
 
@@ -77,7 +78,10 @@ async function handleCorrectRequest(body: z.infer<typeof correctRequestBodySchem
   }
 
   const client = new Anthropic({ apiKey });
-  const { sql, error, profile } = body;
+  const { sql, profile } = body;
+  // Defensive: the client already redacts, but never trust it — DuckDB errors
+  // quote cell values.
+  const error = redactSqlError(body.error, [profile.tableName, ...profile.columns]);
 
   const system = [
     "You are a DuckDB SQL correction assistant. You fix broken SQL — you never invent data or state a number.",

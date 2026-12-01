@@ -1,4 +1,5 @@
-import type { ColumnProfile, TableProfile } from "@/lib/schemas";
+import type { LLMColumnProfile, TableProfile, LLMTableProfile } from "@/lib/schemas";
+import { sanitizeProfileForLLM } from "./sanitizeProfileForLLM";
 
 /**
  * Metadata-only projection sent to the model (design §1, §7 "golden rule").
@@ -12,7 +13,7 @@ export type PlanPayload = {
   comment: string;
 };
 
-type PlanPayloadColumn = Pick<ColumnProfile, "name" | "rawType" | "semanticType" | "stats">;
+type PlanPayloadColumn = LLMColumnProfile;
 
 /**
  * Projects a `TableProfile` + user comment into the exact metadata shape the
@@ -22,25 +23,17 @@ type PlanPayloadColumn = Pick<ColumnProfile, "name" | "rawType" | "semanticType"
  * dropped by construction — this function only reads the documented fields,
  * it never spreads the input object.
  */
-export function buildPlanPayload(profile: TableProfile, comment: string): PlanPayload {
+export function buildPlanPayload(
+  profile: TableProfile | LLMTableProfile,
+  comment: string,
+): PlanPayload {
+  // sanitizeProfileForLLM is the single choke point: no sampleValues, and
+  // min/max only for numeric/date columns.
+  const safe = sanitizeProfileForLLM(profile);
   return {
-    tableName: profile.tableName,
-    rowCount: profile.rowCount,
-    columns: profile.columns.map((column) => ({
-      name: column.name,
-      rawType: column.rawType,
-      semanticType: column.semanticType,
-      stats: {
-        count: column.stats.count,
-        nullCount: column.stats.nullCount,
-        distinctCount: column.stats.distinctCount,
-        min: column.stats.min,
-        max: column.stats.max,
-        mean: column.stats.mean,
-        stddev: column.stats.stddev,
-        sampleValues: column.stats.sampleValues,
-      },
-    })),
+    tableName: safe.tableName,
+    rowCount: safe.rowCount,
+    columns: safe.columns,
     comment,
   };
 }

@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import {
-  tableProfileSchema,
+  llmTableProfileSchema,
   dashboardPlanSchema,
   dashboardSummarySchema,
   widgetSchema,
@@ -36,7 +36,7 @@ const widgetResultSchema = z.object({
 });
 
 const requestBodySchema = z.object({
-  profile: tableProfileSchema,
+  profile: llmTableProfileSchema,
   plan: dashboardPlanSchema,
   results: z.array(widgetResultSchema).default([]),
 });

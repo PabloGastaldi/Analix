@@ -4,8 +4,10 @@ Subís un CSV/Excel, escribís un comentario en lenguaje natural y obtenés un d
 con gráficos, un resumen escrito y un chat sobre tus datos. Con números exactos.
 
 **Regla de oro:** el LLM planifica y traduce a SQL; DuckDB-WASM calcula en tu navegador.
-Nunca se le mandan filas al modelo — solo el esquema, las estadísticas y tu comentario.
-Los datos crudos no salen del navegador.
+Nunca se le mandan filas ni valores de celdas al modelo — solo el esquema, las
+estadísticas (sin ejemplos de valores; min/max solo de columnas numéricas y de fecha) y tu
+comentario. Para el resumen escrito, además, los resultados agregados de los gráficos.
+Las filas crudas no salen del navegador.
 
 ## Stack
 

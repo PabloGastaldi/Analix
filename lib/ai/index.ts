@@ -29,3 +29,4 @@ export { resolveChat, type ResolveChatResult } from "./chatFallback";
 export { buildJoinsPayload, type JoinsPayload } from "./buildJoinsPayload";
 export { buildJoinsSystemPrompt } from "./buildJoinsSystemPrompt";
 export { resolveJoins, type ResolveJoinsResult } from "./joinsFallback";
+export { sanitizeProfileForLLM, sanitizeColumnForLLM } from "./sanitizeProfileForLLM";

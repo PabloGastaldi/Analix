@@ -1,4 +1,5 @@
-import type { ColumnProfile, TableProfile } from "@/lib/schemas";
+import type { LLMColumnProfile, TableProfile, LLMTableProfile } from "@/lib/schemas";
+import { sanitizeProfileForLLM } from "./sanitizeProfileForLLM";
 import type { CandidateKey } from "@/lib/joins/rankCandidates";
 
 /**
@@ -13,7 +14,7 @@ export type JoinsPayload = {
   comment: string; // may be empty
 };
 
-type JoinsPayloadColumn = Pick<ColumnProfile, "name" | "rawType" | "semanticType" | "stats">;
+type JoinsPayloadColumn = LLMColumnProfile;
 
 type JoinsPayloadCandidate = {
   leftTable: string;
@@ -36,30 +37,15 @@ type JoinsPayloadCandidate = {
  * documented fields, it never spreads the input objects.
  */
 export function buildJoinsPayload(
-  profiles: TableProfile[],
+  profiles: (TableProfile | LLMTableProfile)[],
   candidateKeys: CandidateKey[],
   comment: string,
 ): JoinsPayload {
   return {
-    tables: profiles.map((profile) => ({
-      tableName: profile.tableName,
-      rowCount: profile.rowCount,
-      columns: profile.columns.map((column) => ({
-        name: column.name,
-        rawType: column.rawType,
-        semanticType: column.semanticType,
-        stats: {
-          count: column.stats.count,
-          nullCount: column.stats.nullCount,
-          distinctCount: column.stats.distinctCount,
-          min: column.stats.min,
-          max: column.stats.max,
-          mean: column.stats.mean,
-          stddev: column.stats.stddev,
-          sampleValues: column.stats.sampleValues,
-        },
-      })),
-    })),
+    tables: profiles.map((profile) => {
+      const safe = sanitizeProfileForLLM(profile);
+      return { tableName: safe.tableName, rowCount: safe.rowCount, columns: safe.columns };
+    }),
     candidateKeys: candidateKeys.map((candidate) => ({
       leftTable: candidate.leftTable,
       leftColumn: candidate.leftColumn,
