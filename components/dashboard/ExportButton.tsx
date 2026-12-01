@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 /**
  * Download the dashboard region (`targetRef`) as PNG or PDF (§Fase 5). Uses
- * html-to-image to capture the live DOM, so the file matches what's on screen.
+ * modern-screenshot to capture the live DOM, so the file matches what's on screen.
  */
 export function ExportButton({
   targetRef,

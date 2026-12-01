@@ -123,3 +123,32 @@ export function resolveKpi(rows: Row[], y: string | undefined): KpiResolved {
 
   return { value, details };
 }
+
+/** Case/whitespace-insensitive text equality, used to hide a sublabel that repeats the card title. */
+export function isSameLabel(a: string | undefined, b: string | undefined): boolean {
+  const norm = (s: string | undefined) => (s ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+  return norm(a) !== "" && norm(a) === norm(b);
+}
+
+export type KpiValueSize = "text-3xl" | "text-2xl" | "text-xl" | "text-lg";
+
+/**
+ * One shared type size for every KPI card. Driven by the longest formatted
+ * value so a long number shrinks all KPIs equally, while values that fit are
+ * never shrunk on their own. `perRow` (cards per row) tightens the thresholds
+ * because each card gets a narrower share of the row.
+ */
+export function kpiValueSize(maxLength: number, perRow: number): KpiValueSize {
+  const tight = perRow >= 3 ? 2 : 0;
+  if (maxLength <= 12 - tight) return "text-3xl";
+  if (maxLength <= 15 - tight) return "text-2xl";
+  if (maxLength <= 19 - tight) return "text-xl";
+  return "text-lg";
+}
+
+/** Number of KPI cards per row for `count` consecutive KPI widgets (1-4, balanced across rows). */
+export function kpiColumns(count: number): number {
+  if (count <= 4) return Math.max(1, count);
+  const rows = Math.ceil(count / 4);
+  return Math.ceil(count / rows);
+}

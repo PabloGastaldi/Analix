@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLabelValue, resolveKpi } from "./kpi";
+import { formatLabelValue, isSameLabel, kpiColumns, kpiValueSize, resolveKpi } from "./kpi";
 
 describe("resolveKpi", () => {
   it("keeps the dimension next to the measure", () => {
@@ -56,5 +56,25 @@ describe("timezone-safe dates", () => {
     } finally {
       process.env.TZ = prev;
     }
+  });
+});
+
+describe("KPI presentation helpers", () => {
+  it("isSameLabel ignores case and whitespace", () => {
+    expect(isSameLabel("Total de Ventas", "  total  de ventas ")).toBe(true);
+    expect(isSameLabel("Total", "Total mensual")).toBe(false);
+    expect(isSameLabel("", "")).toBe(false);
+  });
+  it("kpiValueSize shrinks only when the longest value needs it", () => {
+    expect(kpiValueSize(9, 1)).toBe("text-3xl");
+    expect(kpiValueSize(13, 1)).toBe("text-2xl");
+    expect(kpiValueSize(13, 4)).toBe("text-2xl");
+    expect(kpiValueSize(12, 4)).toBe("text-2xl");
+    expect(kpiValueSize(20, 1)).toBe("text-lg");
+  });
+  it("kpiColumns fills rows evenly", () => {
+    expect([1, 2, 3, 4].map(kpiColumns)).toEqual([1, 2, 3, 4]);
+    expect(kpiColumns(5)).toBe(3);
+    expect(kpiColumns(8)).toBe(4);
   });
 });

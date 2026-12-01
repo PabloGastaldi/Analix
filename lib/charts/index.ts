@@ -10,3 +10,15 @@ export {
 } from "./classifyChartData";
 export { columnFormat, isCountLikeColumn } from "./columnFormat";
 export { resolveKpi, toNumber, formatLabelValue, toUtcDateString, isEpochOrDate } from "./kpi";
+export { isSameLabel, kpiValueSize, kpiColumns, type KpiValueSize } from "./kpi";
+export { resolveKpiDisplay, type KpiDisplay } from "./kpiDisplay";
+export {
+  chooseBarOrientation,
+  truncateLabel,
+  horizontalAxisWidth,
+  horizontalChartHeight,
+  VERTICAL_Y_AXIS_WIDTH,
+  type BarOrientation,
+} from "./barLayout";
+export { buildDonutSlices, formatShare, type DonutSlice } from "./donut";
+export { makeAxisFormatters, formatMonthTick, formatDayTick } from "./axisTicks";
