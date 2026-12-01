@@ -23,9 +23,16 @@ export {
   type SummaryWidget,
 } from "./buildSummaryPayload";
 export { buildSummarySystemPrompt } from "./buildSummarySystemPrompt";
-export { resolveSummary, type ResolveSummaryResult } from "./summaryFallback";
+export {
+  resolveSummary,
+  type ResolveSummaryResult,
+  type SummaryVerifier,
+} from "./summaryFallback";
+export { verifySummaryNumbers, type VerifyResult } from "./verifySummaryNumbers";
+export { prepareWidgetForSummary, type WidgetFacts } from "./summaryFacts";
 export { buildChatSystemPrompt } from "./buildChatSystemPrompt";
 export { resolveChat, type ResolveChatResult } from "./chatFallback";
 export { buildJoinsPayload, type JoinsPayload } from "./buildJoinsPayload";
 export { buildJoinsSystemPrompt } from "./buildJoinsSystemPrompt";
 export { resolveJoins, type ResolveJoinsResult } from "./joinsFallback";
+export { sanitizeProfileForLLM, sanitizeColumnForLLM } from "./sanitizeProfileForLLM";

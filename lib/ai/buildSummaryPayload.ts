@@ -3,11 +3,11 @@ import type {
   Row,
   SemanticType,
   TableProfile,
+  LLMTableProfile,
   WidgetResult,
 } from "@/lib/schemas";
-
-/** Bound the payload — chart widgets have few rows, but cap defensively. */
-const MAX_WIDGET_ROWS = 12;
+import { sanitizeProfileForLLM } from "./sanitizeProfileForLLM";
+import { prepareWidgetForSummary, type WidgetFacts } from "./summaryFacts";
 
 export interface SummaryColumn {
   name: string;
@@ -25,8 +25,14 @@ export interface SummaryColumn {
 export interface SummaryWidget {
   title: string;
   chartType: string;
-  /** Aggregated rows for chart widgets only — absent for `table` widgets. */
+  /** Aggregated rows for chart widgets only — absent for `table` widgets. Dates are UTC strings. */
   rows?: Row[];
+  /** Precomputed facts over ALL result rows (not just the ones in `rows`). */
+  facts?: WidgetFacts;
+  rowsShown?: number;
+  rowsTotal?: number;
+  /** true when `rows` does not contain the whole result (rely on `facts` for the full picture). */
+  truncated?: boolean;
 }
 
 export interface SummaryPayload {
@@ -41,17 +47,20 @@ export interface SummaryPayload {
 /**
  * Golden-rule chokepoint for the narrative summary (§Fase 3). Projects the
  * profile, plan, and widget results into a compact metadata payload:
- * - dataset stats WITHOUT `sampleValues` (those are near-raw example cells).
+ * - dataset stats sanitized via `sanitizeProfileForLLM` (no `sampleValues`,
+ *   `min`/`max` only for numeric/date columns).
  * - per widget: title + chartType, plus the AGGREGATED result rows for chart
- *   widgets (capped), but NEVER the row-level data of a `table` widget.
+ *   widgets (capped, temporal values as UTC strings) plus precomputed facts
+ *   over the full result, but NEVER the row-level data of a `table` widget.
  * The model narrates these DuckDB-computed numbers; it never sees raw rows.
  */
 export function buildSummaryPayload(
-  profile: TableProfile,
+  profile: TableProfile | LLMTableProfile,
   plan: DashboardPlan,
   results: WidgetResult[],
 ): SummaryPayload {
-  const columns: SummaryColumn[] = profile.columns.map((column) => {
+  const safeProfile = sanitizeProfileForLLM(profile);
+  const columns: SummaryColumn[] = safeProfile.columns.map((column) => {
     const { distinctCount, nullCount, min, max, mean, stddev } = column.stats;
     const stats: SummaryColumn["stats"] = { distinctCount, nullCount };
     if (min !== undefined) stats.min = min;
@@ -70,15 +79,20 @@ export function buildSummaryPayload(
     if (widget.chartType === "table") return base;
     const result = results.find((r) => r.widget.id === widget.id);
     if (result?.status === "ok") {
-      base.rows = result.rows.slice(0, MAX_WIDGET_ROWS);
+      const prepared = prepareWidgetForSummary(widget, result.rows);
+      base.rows = prepared.rows;
+      base.rowsShown = prepared.rowsShown;
+      base.rowsTotal = prepared.rowsTotal;
+      base.truncated = prepared.truncated;
+      if (prepared.facts) base.facts = prepared.facts;
     }
     return base;
   });
 
   return {
     dataset: {
-      tableName: profile.tableName,
-      rowCount: profile.rowCount,
+      tableName: safeProfile.tableName,
+      rowCount: safeProfile.rowCount,
       columns,
     },
     widgets,

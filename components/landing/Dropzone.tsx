@@ -81,7 +81,7 @@ export function Dropzone() {
               : "Arrastrá tu archivo o hacé clic para subirlo"}
           </span>
           <span className="text-sm text-muted-foreground">
-            Se procesa en tu navegador. Tus datos no salen de acá.
+            Se procesa en tu navegador. Tus filas no salen de acá.
           </span>
         </span>
       </button>

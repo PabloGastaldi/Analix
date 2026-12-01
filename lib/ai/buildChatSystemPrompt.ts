@@ -1,5 +1,6 @@
 import type { AskModelContext } from "./planFallback";
 import type { PlanPayload } from "./buildPlanPayload";
+import { PERCENT_CONTRACT } from "./percentContract";
 
 /**
  * System prompt for the chat text-to-SQL route (§Fase 4). Receives ONLY the
@@ -22,6 +23,9 @@ export function buildChatSystemPrompt(
     "- Elegí el chartType adecuado: 'kpi' para una respuesta escalar (un único número), 'line' para series temporales, 'bar' o 'donut' para categorías, 'table' para detalle. Definí el encoding (x/y/valueFormat) cuando corresponda.",
     "- El título del widget describe la respuesta, en el idioma de la pregunta (ej. 'Mes de mayor venta').",
     "- Devolvé UN solo widget, el que responda la pregunta de la forma más directa.",
+    "- Si la pregunta tiene VARIAS partes (ej. 'el total y cuánto por sucursal', 'el mes de mayor venta y cuánto facturó'), el único widget debe cubrir TODAS las partes en un mismo resultado: una 'table' con el desglose más una fila de total (GROUPING SETS / ROLLUP o UNION ALL; etiquetá la fila de total con COALESCE(col, 'Total')), o un 'kpi' cuyo SQL devuelva también la columna de etiqueta (ej. el mes junto con el monto). Nunca respondas solo una parte.",
+    "- Las columnas de conteo (cantidad de filas, ventas, etc.) usan valueFormat 'number', nunca 'currency'. En tablas, valueFormat aplica a las columnas de monto; nombrá los conteos con prefijo num_/cantidad_/count_ así se muestran como números.",
+    `- ${PERCENT_CONTRACT}`,
     "",
     `Esquema de la tabla (JSON): ${JSON.stringify(schema)}`,
     "",

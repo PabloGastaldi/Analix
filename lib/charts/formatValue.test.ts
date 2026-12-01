@@ -10,8 +10,14 @@ describe("formatValue", () => {
     expect(formatValue(1234.5, "currency")).toBe("$1.234,50");
   });
 
-  it("formats percent by multiplying by 100 and appending % (es-AR)", () => {
-    expect(formatValue(0.256, "percent")).toBe("25,6%");
+  it("formats percent as percentage points without scaling again (es-AR)", () => {
+    expect(formatValue(43.17, "percent")).toBe("43,17%");
+    expect(formatValue(4316.99 / 100, "percent")).toBe("43,17%");
+  });
+
+  it("does not multiply a percent value by 100", () => {
+    expect(formatValue(25.6, "percent")).toBe("25,6%");
+    expect(formatValue(0.5, "percent")).toBe("0,5%");
   });
 
   it("formats an integer number format without a trailing decimal", () => {

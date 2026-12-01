@@ -12,6 +12,8 @@
  *    only — no rows, per the golden rule) and returns the corrected SQL.
  */
 
+import { redactSqlError } from "./redactSqlError";
+
 /** Minimal schema shape this module needs — table name + known column names. */
 export type CorrectionProfile = {
   tableName: string;
@@ -135,7 +137,13 @@ export async function correct(
   const response = await fetch("/api/plan", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mode: "correct", sql, error, profile }),
+    // DuckDB errors quote cell values — redact before they leave the browser.
+    body: JSON.stringify({
+      mode: "correct",
+      sql,
+      error: redactSqlError(error, [profile.tableName, ...profile.columns]),
+      profile,
+    }),
   });
 
   if (!response.ok) {

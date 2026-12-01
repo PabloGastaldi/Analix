@@ -25,7 +25,7 @@ export function WhatIsAnalix() {
           </p>
           <p className="max-w-xl text-lg font-medium leading-relaxed text-ink">
             Los números salen de la base, no de la imaginación de un modelo. Y tus
-            datos nunca salen del navegador.
+            filas nunca salen del navegador: el modelo ve la estructura, las estadísticas y los resultados agregados de los gráficos para escribir el resumen.
           </p>
         </div>
 

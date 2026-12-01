@@ -93,4 +93,26 @@ describe("correct", () => {
 
     vi.unstubAllGlobals();
   });
+
+  it("redacts cell values from the DuckDB error before POSTing", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true, sql: 'SELECT 1' }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await correct(
+      'SELECT CAST("region" AS INT) FROM "dataset" !!!',
+      "Conversion Error: Could not convert string 'SECRET_CELL_VALUE_123' to INT32",
+      { tableName: "dataset", columns: ["region"] },
+    );
+
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(init.body).not.toContain("SECRET_CELL_VALUE_123");
+    expect(JSON.parse(init.body).error).toBe(
+      "Conversion Error: Could not convert string '<redacted>' to INT32",
+    );
+
+    vi.unstubAllGlobals();
+  });
 });

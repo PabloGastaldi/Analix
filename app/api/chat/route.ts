@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import {
-  tableProfileSchema,
+  llmTableProfileSchema,
   chatResponseSchema,
   type ChatError,
 } from "@/lib/schemas";
@@ -25,7 +25,7 @@ const MAX_QUESTION_LENGTH = 2000;
 const chatRateLimiter = createRateLimiter();
 
 const requestBodySchema = z.object({
-  profile: tableProfileSchema,
+  profile: llmTableProfileSchema,
   question: z.string().trim().min(1).max(MAX_QUESTION_LENGTH),
 });
 

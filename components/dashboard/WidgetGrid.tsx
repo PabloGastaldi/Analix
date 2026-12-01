@@ -2,6 +2,8 @@
 
 import { Component, type ReactNode } from "react";
 import type { WidgetResult } from "@/lib/schemas";
+import { kpiColumns, kpiValueSize, resolveKpiDisplay, type KpiValueSize } from "@/lib/charts";
+import { cn } from "@/lib/utils";
 import { ChartCard } from "./ChartCard";
 
 /**
@@ -38,29 +40,88 @@ class WidgetTileBoundary extends Component<
   }
 }
 
-/** `kpi` widgets span a single column; charts span two on wider screens (design §4). */
-function spanClassFor(result: WidgetResult): string {
-  return result.status === "ok" && result.widget.chartType === "kpi"
-    ? "col-span-1"
-    : "col-span-1 md:col-span-2";
+function isKpi(result: WidgetResult): boolean {
+  // Group by declared type, not status: a pending KPI must stay in its KPI row.
+  return result.widget.chartType === "kpi";
+}
+
+type Group = { kind: "kpi" | "chart"; items: WidgetResult[] };
+
+/** Consecutive widgets of the same kind share one grid so each kind fills its rows. */
+function groupResults(results: WidgetResult[]): Group[] {
+  const groups: Group[] = [];
+  for (const result of results) {
+    const kind = isKpi(result) ? "kpi" : "chart";
+    const last = groups[groups.length - 1];
+    if (last && last.kind === kind) last.items.push(result);
+    else groups.push({ kind, items: [result] });
+  }
+  return groups;
+}
+
+// Static class names so Tailwind can see them. Phones stay single-column.
+const KPI_GRID_CLASS: Record<number, string> = {
+  1: "grid-cols-1",
+  2: "grid-cols-1 md:grid-cols-2",
+  3: "grid-cols-1 md:grid-cols-2 lg:grid-cols-3",
+  4: "grid-cols-1 md:grid-cols-2 lg:grid-cols-4",
+};
+
+function Tile({ result, kpiValueSize, className }: { result: WidgetResult; kpiValueSize?: KpiValueSize; className?: string }) {
+  return (
+    <div className={cn("flex min-w-0 flex-col", className)}>
+      <WidgetTileBoundary title={result.widget.title}>
+        <ChartCard result={result} kpiValueSize={kpiValueSize} />
+      </WidgetTileBoundary>
+    </div>
+  );
 }
 
 /**
- * Maps `widgetResults` -> `ChartCard` tiles in a responsive grid (design §4).
- * `KpiCard` rendering happens inside `ChartCard` for `chartType: "kpi"`.
+ * Maps `widgetResults` -> `ChartCard` tiles (design §4). KPI runs fill their
+ * row evenly (1-4 per row, equal shares) and share one value size; chart runs
+ * use two columns on wide screens, with a lone last card spanning the row.
  */
 export function WidgetGrid({ widgetResults }: { widgetResults: WidgetResult[] }) {
   if (widgetResults.length === 0) return null;
 
+  const groups = groupResults(widgetResults);
+  const kpiGroups = groups.filter((g) => g.kind === "kpi");
+  const maxKpiLength = Math.max(
+    0,
+    ...kpiGroups.flatMap((g) =>
+      g.items.map((r) => (r.status === "ok" ? resolveKpiDisplay(r.rows, r.widget.encoding).text.length : 0)),
+    ),
+  );
+  const maxPerRow = Math.max(1, ...kpiGroups.map((g) => kpiColumns(g.items.length)));
+  const kpiSize = kpiValueSize(maxKpiLength, maxPerRow);
+
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {widgetResults.map((result) => (
-        <div key={result.widget.id} className={spanClassFor(result)}>
-          <WidgetTileBoundary title={result.widget.title}>
-            <ChartCard result={result} />
-          </WidgetTileBoundary>
-        </div>
-      ))}
+    <div className="flex flex-col gap-4">
+      {groups.map((group, index) => {
+        if (group.kind === "kpi") {
+          const cols = kpiColumns(group.items.length);
+          return (
+            <div key={index} className={cn("grid gap-4", KPI_GRID_CLASS[cols])}>
+              {group.items.map((result) => (
+                <Tile key={result.widget.id} result={result} kpiValueSize={kpiSize} />
+              ))}
+            </div>
+          );
+        }
+        const orphan = group.items.length % 2 === 1;
+        return (
+          <div key={index} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {group.items.map((result, i) => (
+              <Tile
+                key={result.widget.id}
+                result={result}
+                className={orphan && i === group.items.length - 1 ? "md:col-span-2" : undefined}
+              />
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }

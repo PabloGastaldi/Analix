@@ -20,6 +20,7 @@ import { buildJoinView } from "@/lib/joins/buildJoinView";
 import type { CandidateKey } from "@/lib/joins/rankCandidates";
 import { fileToCsv } from "@/lib/parse";
 import { profileTable } from "@/lib/profile";
+import { sanitizeProfileForLLM } from "@/lib/ai/sanitizeProfileForLLM";
 import {
   addTable,
   applyPlan,
@@ -268,7 +269,7 @@ export const useDataStore = create<DataState>((set, get) => ({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          profiles: sourceTables.map((table) => table.profile),
+          profiles: sourceTables.map((table) => sanitizeProfileForLLM(table.profile)),
           candidates: candidateKeys,
           comment: get().comment,
         }),
@@ -362,7 +363,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       response = await fetch("/api/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile, comment }),
+        body: JSON.stringify({ profile: sanitizeProfileForLLM(profile), comment }),
       });
     } catch (err) {
       set({
@@ -418,7 +419,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       const response = await fetch("/api/summary", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile, plan, results: widgetResults }),
+        body: JSON.stringify({ profile: sanitizeProfileForLLM(profile), plan, results: widgetResults }),
       });
       const body = (await response.json()) as
         | { ok: true; summary: DashboardSummary }
@@ -460,7 +461,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile, question: trimmed }),
+        body: JSON.stringify({ profile: sanitizeProfileForLLM(profile), question: trimmed }),
       });
       const body = (await response.json()) as
         | { ok: true; widget: Widget }

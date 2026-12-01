@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { tableProfileSchema, joinPlanSchema, type JoinError } from "@/lib/schemas";
+import { llmTableProfileSchema, joinPlanSchema, type JoinError } from "@/lib/schemas";
 import {
   buildJoinsPayload,
   buildJoinsSystemPrompt,
@@ -36,7 +36,7 @@ const candidateKeySchema = z.object({
 }) satisfies z.ZodType<CandidateKey>;
 
 const requestBodySchema = z.object({
-  profiles: z.array(tableProfileSchema).min(2),
+  profiles: z.array(llmTableProfileSchema).min(2),
   candidates: z.array(candidateKeySchema).min(1),
   comment: z.string().trim().max(MAX_COMMENT_LENGTH).optional().default(""),
 });
